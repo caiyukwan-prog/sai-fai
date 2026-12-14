@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-HK">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="theme-color" content="#0f766e" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="洗費" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+  <title>洗費</title>
+  <style>
+    :root {
+      --bg: #07111f;
+      --bg2: #0b1729;
+      --card: rgba(255,255,255,0.06);
+      --card-strong: rgba(255,255,255,0.09);
+      --line: rgba(255,255,255,0.08);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #2dd4bf;
+      --accent-2: #14b8a6;
+      --danger: #fb7185;
+      --shadow: 0 18px 50px rgba(0,0,0,0.35);
+      --radius: 22px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang HK", "Noto Sans TC", "Helvetica Neue", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; min-height: 100%;
+      background:
+        radial-gradient(1200px 600px at 10% -10%, rgba(45,212,191,0.18), transparent 55%),
+        radial-gradient(900px 500px at 100% 0%, rgba(56,189,248,0.12), transparent 50%),
+        var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body { padding-bottom: calc(28px + var(--safe-bottom)); }
+    button, input { font: inherit; }
+    .wrap {
+      width: min(440px, 100%);
+      margin: 0 auto;
+      padding: calc(18px + var(--safe-top)) 16px 0;
+    }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 18px;
+    }
+    .brand {
+      display: flex; align-items: center; gap: 10px;
+    }
+    .logo {
+      width: 36px; height: 36px; border-radius: 12px;
+      background: linear-gradient(145deg, #2dd4bf, #0f766e);
+      display: grid; place-items: center;
+      font-weight: 800; color: #042f2e; box-shadow: 0 8px 20px rgba(15,118,110,0.35);
+    }
+    .brand h1 {
+      margin: 0; font-size: 18px; letter-spacing: 0.02em;
+    }
+    .brand p {
+      margin: 2px 0 0; font-size: 12px; color: var(--muted);
+    }
+    .icon-btn {
+      border: 1px solid var(--line);
+      background: var(--card);
+      color: var(--text);
+      width: 42px; height: 42px; border-radius: 14px;
+      display: grid; place-items: center;
+      cursor: pointer;
+    }
+    .icon-btn:active { transform: scale(0.97); }
+    .hero {
+      background: linear-gradient(160deg, rgba(45,212,191,0.18), rgba(255,255,255,0.04) 45%, rgba(14,165,233,0.08));
+      border: 1px solid rgba(45,212,191,0.22);
+      border-radius: 28px;
+      padding: 22px 20px 18px;
+      box-shadow: var(--shadow);
+      margin-bottom: 14px;
+    }
+    .hero .label { color: var(--muted); font-size: 13px; margin-bottom: 8px; }
+    .hero .amount {
+      font-size: clamp(36px, 10vw, 44px);
+      font-weight: 750;
+      letter-spacing: -0.03em;
+      line-height: 1.05;
+    }
+    .hero .amount span.currency {
+      font-size: 0.45em; font-weight: 650; color: var(--accent); margin-right: 4px; vertical-align: 0.35em;
+    }
+    .hero .meta {
+      margin-top: 10px; color: var(--muted); font-size: 12px;
+      display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    }
+    .grid3 {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+      margin-bottom: 14px;
+    }
+    .stat {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 12px 10px;
+      min-height: 78px;
+    }
+    .stat .k { font-size: 11px; color: var(--muted); margin-bottom: 6px; }
+    .stat .v { font-size: 15px; font-weight: 700; letter-spacing: -0.02em; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .card h2 {
+      margin: 0 0 14px; font-size: 15px; font-weight: 700;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .seg {
+      display: inline-flex; background: rgba(0,0,0,0.25);
+      border-radius: 999px; padding: 3px; gap: 2px;
+    }
+    .seg button {
+      border: 0; background: transparent; color: var(--muted);
+      border-radius: 999px; padding: 6px 10px; font-size: 11px; cursor: pointer;
+    }
+    .seg button.active {
+      background: rgba(45,212,191,0.18); color: var(--accent); font-weight: 650;
+    }
+    .bars {
+      display: flex; align-items: flex-end; gap: 4px;
+      height: 120px; padding-top: 8px;
+      overflow-x: auto; -webkit-overflow-scrolling: touch;
+    }
+    .bar-col {
+      flex: 1 0 8px; min-width: 8px; max-width: 14px;
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+      height: 100%;
+    }
+    .bar {
+      width: 100%; border-radius: 999px 999px 4px 4px;
+      background: linear-gradient(180deg, #5eead4, #0f766e);
+      margin-top: auto; min-height: 2px;
+      opacity: 0.95;
+    }
+    .bar.today { box-shadow: 0 0 0 2px rgba(45,212,191,0.35); }
+    .bar-col .d { font-size: 9px; color: var(--muted); }
+    .cat-row, .tx-row {
+      display: flex; align-items: center; gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--line);
+    }
+    .cat-row:last-child, .tx-row:last-child { border-bottom: 0; }
+    .cat-bar-track {
+      flex: 1; height: 8px; border-radius: 999px; background: rgba(255,255,255,0.06); overflow: hidden;
+    }
+    .cat-bar-fill {
+      height: 100%; border-radius: 999px;
+      background: linear-gradient(90deg, #2dd4bf, #38bdf8);
+    }
+    .cat-name { width: 92px; font-size: 13px; color: #e2e8f0; flex-shrink: 0; }
+    .cat-amt { width: 78px; text-align: right; font-size: 13px; font-weight: 650; flex-shrink: 0; }
+    .chips {
+      display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px;
+      margin: -4px 0 8px; -webkit-overflow-scrolling: touch;
+    }
+    .chip {
+      flex: 0 0 auto;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,0.03);
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 7px 12px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .chip.active {
+      color: #042f2e; background: var(--accent); border-color: transparent; font-weight: 700;
+    }
+    .day-head {
+      margin: 14px 0 4px;
+      font-size: 12px; color: var(--muted);
+      display: flex; justify-content: space-between;
+    }
+    .tx-main { flex: 1; min-width: 0; }
+    .tx-title {
+      font-size: 14px; font-weight: 650;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .tx-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .tx-amt { font-size: 14px; font-weight: 700; white-space: nowrap; }
+    .gate, .state {
+      min-height: 70vh; display: grid; place-items: center; text-align: center;
+      padding: 24px 8px;
+    }
+    .gate-card, .state-card {
+      width: 100%;
+      background: var(--card-strong);
+      border: 1px solid var(--line);
+      border-radius: 28px;
+      padding: 28px 20px;
+      box-shadow: var(--shadow);
+    }
+    .gate-card h2, .state-card h2 { margin: 0 0 8px; font-size: 22px; }
+    .gate-card p, .state-card p { margin: 0 0 18px; color: var(--muted); font-size: 14px; line-height: 1.5; }
+    .field {
+      width: 100%;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      background: rgba(0,0,0,0.25);
+      color: var(--text);
+      padding: 14px 14px;
+      margin-bottom: 12px;
+      outline: none;
+    }
+    .field:focus { border-color: rgba(45,212,191,0.55); }
+    .primary {
+      width: 100%;
+      border: 0;
+      border-radius: 16px;
+      padding: 14px 16px;
+      background: linear-gradient(135deg, #2dd4bf, #0d9488);
+      color: #042f2e;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .primary:disabled { opacity: 0.55; cursor: wait; }
+    .remember {
+      display: flex; align-items: center; gap: 8px;
+      color: var(--muted); font-size: 13px; margin: 0 0 14px; text-align: left;
+    }
+    .error {
+      color: var(--danger); font-size: 13px; margin: 0 0 12px; min-height: 1.2em;
+    }
+    .spinner {
+      width: 28px; height: 28px; border-radius: 50%;
+      border: 3px solid rgba(255,255,255,0.15);
+      border-top-color: var(--accent);
+      animation: spin 0.8s linear infinite;
+      margin: 0 auto 14px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .footer-note {
+      text-align: center; color: var(--muted); font-size: 11px; margin-top: 8px;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div id="app" class="wrap"></div>
+  <script src="config.js"></script>
+  <script>
+  (function () {
+    const CFG = window.LEDGER_CONFIG || {};
+    const API_URL = CFG.apiUrl;
+    const TOKEN_KEY = CFG.tokenStorageKey || "washfei_ledger_token_v1";
+    const HK = "Asia/Hong_Kong";
+
+    const app = document.getElementById("app");
+    let state = {
+      view: "boot", // boot | gate | loading | ready | error
+      token: localStorage.getItem(TOKEN_KEY) || "",
+      remember: true,
+      error: "",
+      entries: [],
+      fetchedAt: null,
+      catPeriod: "month", // month | week | lastWeek
+      filterCat: "全部",
+    };
+
+    function pad(n) { return String(n).padStart(2, "0"); }
+
+    function hkParts(date = new Date()) {
+      const fmt = new Intl.DateTimeFormat("en-CA", {
+        timeZone: HK, year: "numeric", month: "2-digit", day: "2-digit",
+        weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false
+      });
+      const parts = Object.fromEntries(fmt.formatToParts(date).filter(p => p.type !== "literal").map(p => [p.type, p.value]));
+      return parts;
+    }
+
+    function hkYmd(date = new Date()) {
+      const p = hkParts(date);
+      return p.year + "-" + p.month + "-" + p.day;
+    }
+
+    function parseYmd(ymd) {
+      const [y, m, d] = ymd.split("-").map(Number);
+      // noon UTC-ish to avoid DST issues; HK has no DST
+      return new Date(Date.UTC(y, m - 1, d, 4, 0, 0));
+    }
+
+    function addDays(ymd, days) {
+      const dt = parseYmd(ymd);
+      dt.setUTCDate(dt.getUTCDate() + days);
+      return hkYmd(dt);
+    }
+
+    function startOfWeekMonday(ymd) {
+      const dt = parseYmd(ymd);
+      // get weekday in HK for that calendar day
+      const wd = new Intl.DateTimeFormat("en-US", { timeZone: HK, weekday: "short" }).format(dt);
+      const map = { Mon: 0, Tue: 1, Wed: 2, Thu: 3, Fri: 4, Sat: 5, Sun: 6 };
+      // But dt is constructed as UTC morning representing HK date - use weekday from ymd via a known method
+      const probe = new Date(ymd + "T12:00:00+08:00");
+      const js = probe.getUTCDay(); // 0 Sun .. 6 Sat in terms of the HK calendar day
+      // getDay in local of that absolute time: use HK weekday
+      const hkWd = new Intl.DateTimeFormat("en-US", { timeZone: HK, weekday: "short" }).format(probe);
+      const offset = map[hkWd];
+      return addDays(ymd, -offset);
+    }
+
+    function monthStart(ymd) {
+      return ymd.slice(0, 8) + "01";
+    }
+
+    function prevMonthRange(ymd) {
+      const [y, m] = ymd.split("-").map(Number);
+      let py = y, pm = m - 1;
+      if (pm < 1) { py -= 1; pm = 12; }
+      const start = py + "-" + pad(pm) + "-01";
+      const lastDay = new Date(Date.UTC(py, pm, 0)).getUTCDate();
+      const end = py + "-" + pad(pm) + "-" + pad(lastDay);
+      return { start, end, label: py + "年" + pm + "月" };
+    }
+
+    function money(n) {
+      const v = Number(n) || 0;
+      return v.toLocaleString("en-HK", { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 });
+    }
+
+    function displayCategory(cat) {
+      if (!cat || cat === "其他") return "其他（助教出糧）";
+      return cat;
+    }
+
+    function entryAmount(e) {
+      const hkd = e.amount_hkd;
+      if (hkd !== null && hkd !== undefined && hkd !== "") return Number(hkd);
+      return Number(e.amount) || 0;
+    }
+
+    function entryTitle(e) {
+      return e.merchant || e.description || e.category || "消費";
+    }
+
+    async function api(action, extra) {
+      const body = Object.assign({ action: action, token: state.token }, extra || {});
+      const res = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(body),
+      });
+      const text = await res.text();
+      let data;
+      try { data = JSON.parse(text); }
+      catch (err) {
+        throw new Error("伺服器回應唔係 JSON，可能暫時開唔到。");
+      }
+      if (!data.ok) {
+        const msg = data.error || "讀取失敗";
+        const e = new Error(msg);
+        e.code = data.code;
+        throw e;
+      }
+      return data;
+    }
+
+    function compute(entries) {
+      const today = hkYmd();
+      const thisMonthFrom = monthStart(today);
+      const weekFrom = startOfWeekMonday(today);
+      const lastWeekFrom = addDays(weekFrom, -7);
+      const lastWeekTo = addDays(weekFrom, -1);
+      const prev = prevMonthRange(today);
+
+      const onlyDailyExpense = entries.filter(e =>
+        e && e.account === "日常" && e.type === "支出" && e.status !== "已刪除"
+      );
+
+      function sumBetween(from, to) {
+        let t = 0;
+        for (const e of onlyDailyExpense) {
+          if (e.date >= from && e.date <= to) t += entryAmount(e);
+        }
+        return t;
+      }
+
+      function byCategory(from, to) {
+        const map = new Map();
+        for (const e of onlyDailyExpense) {
+          if (e.date < from || e.date > to) continue;
+          const key = displayCategory(e.category || "其他");
+          map.set(key, (map.get(key) || 0) + entryAmount(e));
+        }
+        return [...map.entries()].map(([category, total]) => ({ category, total }))
+          .sort((a, b) => b.total - a.total);
+      }
+
+      // daily bars for current month
+      const daysInMonth = new Date(Date.UTC(
+        Number(today.slice(0,4)), Number(today.slice(5,7)), 0
+      )).getUTCDate();
+      const daily = [];
+      for (let d = 1; d <= daysInMonth; d++) {
+        const ymd = today.slice(0, 8) + pad(d);
+        if (ymd > today) break;
+        daily.push({ date: ymd, total: sumBetween(ymd, ymd), day: d });
+      }
+
+      return {
+        today,
+        month: { from: thisMonthFrom, to: today, total: sumBetween(thisMonthFrom, today) },
+        week: { from: weekFrom, to: today, total: sumBetween(weekFrom, today) },
+        lastWeek: { from: lastWeekFrom, to: lastWeekTo, total: sumBetween(lastWeekFrom, lastWeekTo) },
+        lastMonth: { from: prev.start, to: prev.end, total: sumBetween(prev.start, prev.end), label: prev.label },
+        daily,
+        categories: {
+          month: byCategory(thisMonthFrom, today),
+          week: byCategory(weekFrom, today),
+          lastWeek: byCategory(lastWeekFrom, lastWeekTo),
+        },
+        records: onlyDailyExpense
+          .filter(e => e.date >= thisMonthFrom && e.date <= today)
+          .sort((a, b) => (b.date.localeCompare(a.date) || String(b.id).localeCompare(String(a.id)))),
+      };
+    }
+
+    async function loadData() {
+      state.view = "loading";
+      state.error = "";
+      render();
+      try {
+        const today = hkYmd();
+        const prev = prevMonthRange(today);
+        const data = await api("list", {
+          account: "日常",
+          type: "支出",
+          from: prev.start,
+          to: today,
+          limit: 200,
+        });
+        state.entries = data.entries || [];
+        state.fetchedAt = new Date();
+        state.view = "ready";
+        if (state.remember && state.token) localStorage.setItem(TOKEN_KEY, state.token);
+      } catch (err) {
+        if (err.code === "unauthorized" || /通行碼/.test(err.message || "")) {
+          localStorage.removeItem(TOKEN_KEY);
+          state.token = "";
+          state.view = "gate";
+          state.error = "通行碼唔啱，請再輸入。";
+        } else {
+          state.view = state.token ? "error" : "gate";
+          state.error = err.message || "讀取失敗";
+        }
+      }
+      render();
+    }
+
+    function unlock() {
+      const input = document.getElementById("tokenInput");
+      const remember = document.getElementById("rememberBox");
+      state.token = (input && input.value || "").trim();
+      state.remember = !!(remember && remember.checked);
+      if (!state.token) {
+        state.error = "請輸入通行碼。";
+        render();
+        return;
+      }
+      if (!state.remember) localStorage.removeItem(TOKEN_KEY);
+      loadData();
+    }
+
+    function logout() {
+      localStorage.removeItem(TOKEN_KEY);
+      state.token = "";
+      state.entries = [];
+      state.view = "gate";
+      state.error = "";
+      render();
+    }
+
+    function renderGate() {
+      app.innerHTML = `
+        <div class="gate">
+          <div class="gate-card">
+            <div class="logo" style="margin:0 auto 14px;width:52px;height:52px;border-radius:16px;font-size:24px;">$</div>
+            <h2>洗費</h2>
+            <p>輸入記賬通行碼，每次打開都會讀最新日常消費。通行碼只會留喺呢部手機。</p>
+            <div class="error">${escapeHtml(state.error || "")}</div>
+            <input id="tokenInput" class="field" type="password" inputmode="text" autocomplete="current-password" placeholder="通行碼" />
+            <label class="remember"><input id="rememberBox" type="checkbox" ${state.remember ? "checked" : ""}/> 喺呢部機記住</label>
+            <button class="primary" id="unlockBtn">開始睇條數</button>
+          </div>
+        </div>`;
+      document.getElementById("unlockBtn").onclick = unlock;
+      document.getElementById("tokenInput").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") unlock();
+      });
+      setTimeout(() => {
+        const el = document.getElementById("tokenInput");
+        if (el) el.focus();
+      }, 50);
+    }
+
+    function renderLoading() {
+      app.innerHTML = `
+        <div class="state">
+          <div class="state-card">
+            <div class="spinner"></div>
+            <h2>更新緊</h2>
+            <p>而家由記賬系統攞最新紀錄。</p>
+          </div>
+        </div>`;
+    }
+
+    function renderError() {
+      app.innerHTML = `
+        <div class="state">
+          <div class="state-card">
+            <h2>暫時睇唔到</h2>
+            <p>${escapeHtml(state.error || "未知錯誤")}</p>
+            <button class="primary" id="retryBtn">再試一次</button>
+            <button class="icon-btn" id="reauthBtn" style="width:100%;margin-top:10px;height:auto;padding:12px;">轉通行碼</button>
+          </div>
+        </div>`;
+      document.getElementById("retryBtn").onclick = () => loadData();
+      document.getElementById("reauthBtn").onclick = logout;
+    }
+
+    function escapeHtml(s) {
+      return String(s)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function renderReady() {
+      const c = compute(state.entries);
+      const catList = c.categories[state.catPeriod] || [];
+      const maxCat = Math.max(1, ...catList.map(x => x.total));
+      const maxDay = Math.max(1, ...c.daily.map(x => x.total));
+      const filter = state.filterCat;
+      const filtered = filter === "全部"
+        ? c.records
+        : c.records.filter(e => displayCategory(e.category || "其他") === filter);
+
+      const groups = [];
+      for (const e of filtered) {
+        if (!groups.length || groups[groups.length - 1].date !== e.date) {
+          groups.push({ date: e.date, items: [e], total: entryAmount(e) });
+        } else {
+          groups[groups.length - 1].items.push(e);
+          groups[groups.length - 1].total += entryAmount(e);
+        }
+      }
+
+      const fetched = state.fetchedAt
+        ? new Intl.DateTimeFormat("zh-HK", { timeZone: HK, month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }).format(state.fetchedAt)
+        : "";
+
+      const periodLabel = { month: "呢個月", week: "呢個星期", lastWeek: "上星期" }[state.catPeriod];
+
+      const chips = ["全部"].concat(
+        [...new Set(c.records.map(e => displayCategory(e.category || "其他")))]
+      );
+
+      app.innerHTML = `
+        <div class="topbar">
+          <div class="brand">
+            <div class="logo">$</div>
+            <div>
+              <h1>洗費</h1>
+              <p>更新於 ${escapeHtml(fetched)}（香港時間）</p>
+            </div>
+          </div>
+          <button class="icon-btn" id="refreshBtn" title="更新" aria-label="更新">↻</button>
+        </div>
+
+        <section class="hero">
+          <div class="label">呢個月日常支出</div>
+          <div class="amount"><span class="currency">HK$</span>${money(c.month.total)}</div>
+          <div class="meta">
+            <span>${c.month.from.slice(5).replace("-", "/")} – ${c.month.to.slice(5).replace("-", "/")}</span>
+            <span>${c.records.length} 筆</span>
+          </div>
+        </section>
+
+        <div class="grid3">
+          <div class="stat"><div class="k">呢個星期</div><div class="v">$${money(c.week.total)}</div></div>
+          <div class="stat"><div class="k">上星期</div><div class="v">$${money(c.lastWeek.total)}</div></div>
+          <div class="stat"><div class="k">上個月</div><div class="v">$${money(c.lastMonth.total)}</div></div>
+        </div>
+
+        <section class="card">
+          <h2>每日支出</h2>
+          <div class="bars">
+            ${c.daily.map(d => {
+              const h = Math.max(2, Math.round((d.total / maxDay) * 100));
+              const isToday = d.date === c.today;
+              return `<div class="bar-col" title="${d.date}: $${money(d.total)}">
+                <div class="bar ${isToday ? "today" : ""}" style="height:${h}%"></div>
+                <div class="d">${d.day}</div>
+              </div>`;
+            }).join("")}
+          </div>
+        </section>
+
+        <section class="card">
+          <h2>
+            <span>分類</span>
+            <div class="seg" id="catSeg">
+              <button data-p="month" class="${state.catPeriod==="month"?"active":""}">呢個月</button>
+              <button data-p="week" class="${state.catPeriod==="week"?"active":""}">呢個星期</button>
+              <button data-p="lastWeek" class="${state.catPeriod==="lastWeek"?"active":""}">上星期</button>
+            </div>
+          </h2>
+          <div>
+            ${catList.length ? catList.map(row => `
+              <div class="cat-row">
+                <div class="cat-name">${escapeHtml(row.category)}</div>
+                <div class="cat-bar-track"><div class="cat-bar-fill" style="width:${Math.max(4, (row.total/maxCat)*100)}%"></div></div>
+                <div class="cat-amt">$${money(row.total)}</div>
+              </div>`).join("") : `<p style="color:var(--muted);font-size:13px;margin:0;">${periodLabel}暫時未有支出</p>`}
+          </div>
+        </section>
+
+        <section class="card">
+          <h2>紀錄</h2>
+          <div class="chips" id="chips">
+            ${chips.map(ch => `<button class="chip ${filter===ch?"active":""}" data-cat="${escapeHtml(ch)}">${escapeHtml(ch)}</button>`).join("")}
+          </div>
+          <div>
+            ${groups.length ? groups.map(g => `
+              <div class="day-head"><span>${formatDayLabel(g.date, c.today)}</span><span>$${money(g.total)}</span></div>
+              ${g.items.map(e => `
+                <div class="tx-row">
+                  <div class="tx-main">
+                    <div class="tx-title">${escapeHtml(entryTitle(e))}</div>
+                    <div class="tx-sub">${escapeHtml(displayCategory(e.category || "其他"))}${e.description && e.merchant ? " · " + escapeHtml(e.description) : ""}</div>
+                  </div>
+                  <div class="tx-amt">-$${money(entryAmount(e))}</div>
+                </div>`).join("")}
+            `).join("") : `<p style="color:var(--muted);font-size:13px;margin:0;">呢個分類未有紀錄</p>`}
+          </div>
+        </section>
+
+        <p class="footer-note">只計日常賬支出 · 每次打開重新同步</p>
+        <p class="footer-note"><button id="logoutBtn" style="background:none;border:0;color:var(--muted);text-decoration:underline;padding:8px;cursor:pointer;">清除呢部機通行碼</button></p>
+      `;
+
+      document.getElementById("refreshBtn").onclick = () => loadData();
+      document.getElementById("logoutBtn").onclick = logout;
+      document.getElementById("catSeg").onclick = (ev) => {
+        const btn = ev.target.closest("button[data-p]");
+        if (!btn) return;
+        state.catPeriod = btn.getAttribute("data-p");
+        render();
+      };
+      document.getElementById("chips").onclick = (ev) => {
+        const btn = ev.target.closest("button[data-cat]");
+        if (!btn) return;
+        state.filterCat = btn.getAttribute("data-cat");
+        render();
+      };
+    }
+
+    function formatDayLabel(ymd, today) {
+      if (ymd === today) return "今日 · " + ymd.slice(5).replace("-", "/");
+      const yest = addDays(today, -1);
+      if (ymd === yest) return "昨日 · " + ymd.slice(5).replace("-", "/");
+      const probe = new Date(ymd + "T12:00:00+08:00");
+      const wd = new Intl.DateTimeFormat("zh-HK", { timeZone: HK, weekday: "short" }).format(probe);
+      return wd + " · " + ymd.slice(5).replace("-", "/");
+    }
+
+    function render() {
+      if (!API_URL) {
+        app.innerHTML = `<div class="state"><div class="state-card"><h2>未設定</h2><p>缺少 API 網址。</p></div></div>`;
+        return;
+      }
+      if (state.view === "gate" || (!state.token && state.view !== "loading")) return renderGate();
+      if (state.view === "loading" || state.view === "boot") return renderLoading();
+      if (state.view === "error") return renderError();
+      return renderReady();
+    }
+
+    // boot
+    if (state.token) loadData();
+    else {
+      state.view = "gate";
+      render();
+    }
+  })();
+  </script>
+</body>
+</html>
