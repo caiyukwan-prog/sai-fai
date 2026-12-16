@@ -257,11 +257,11 @@
 </head>
 <body>
   <div id="app" class="wrap"></div>
-  <script src="config.js"></script>
+  <script src="config.js?v=20261216nopass"></script>
   <script>
   (function () {
     const CFG = window.SAIFAI_CONFIG || {};
-    const DATA_URL = CFG.dataUrl || "";
+    const DATA_URL = "https://script.google.com/macros/s/AKfycbxLMbnr0mJPue7hPPf9Rc0X2tGECKF0dro0f9HSbZnPNUHMY0pzUMaK_-erY6uofvOk/exec";
     const HK = "Asia/Hong_Kong";
 
     const app = document.getElementById("app");
@@ -438,7 +438,14 @@
 
     async function fetchFeed(url) {
       try {
-        const res = await fetch(withBust(url), { cache: "no-store", redirect: "follow" });
+        const ctrl = new AbortController();
+        const killer = setTimeout(() => ctrl.abort(), 12000);
+        let res;
+        try {
+          res = await fetch(withBust(url), { cache: "no-store", redirect: "follow", signal: ctrl.signal });
+        } finally {
+          clearTimeout(killer);
+        }
         if (!res.ok) throw new Error("讀唔到最新日常消費（" + res.status + "）。");
         return await res.json();
       } catch (err) {
