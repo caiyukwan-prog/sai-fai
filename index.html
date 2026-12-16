@@ -248,6 +248,7 @@
       margin: 0 auto 14px;
     }
     @keyframes spin { to { transform: rotate(360deg); } }
+    .stale-note { margin: -4px 0 14px; padding: 10px 12px; border-radius: 14px; background: rgba(251,191,36,0.12); border: 1px solid rgba(251,191,36,0.35); color: #fde68a; font-size: 13px; }
     .footer-note {
       text-align: center; color: var(--muted); font-size: 11px; margin-top: 8px;
     }
@@ -259,18 +260,16 @@
   <script src="config.js"></script>
   <script>
   (function () {
-    const CFG = window.LEDGER_CONFIG || {};
-    const API_URL = CFG.apiUrl;
-    const TOKEN_KEY = CFG.tokenStorageKey || "washfei_ledger_token_v1";
+    const CFG = window.SAIFAI_CONFIG || {};
+    const DATA_URL = CFG.dataUrl || "";
     const HK = "Asia/Hong_Kong";
 
     const app = document.getElementById("app");
     let state = {
-      view: "boot", // boot | gate | loading | ready | error
-      token: localStorage.getItem(TOKEN_KEY) || "",
-      remember: true,
+      view: "boot", // boot | loading | ready | error
       error: "",
       entries: [],
+      data: null, // metadata of the published data file
       fetchedAt: null,
       catPeriod: "month", // month | week | lastWeek
       filterCat: "全部",
@@ -294,7 +293,6 @@
 
     function parseYmd(ymd) {
       const [y, m, d] = ymd.split("-").map(Number);
-      // noon UTC-ish to avoid DST issues; HK has no DST
       return new Date(Date.UTC(y, m - 1, d, 4, 0, 0));
     }
 
@@ -305,17 +303,10 @@
     }
 
     function startOfWeekMonday(ymd) {
-      const dt = parseYmd(ymd);
-      // get weekday in HK for that calendar day
-      const wd = new Intl.DateTimeFormat("en-US", { timeZone: HK, weekday: "short" }).format(dt);
       const map = { Mon: 0, Tue: 1, Wed: 2, Thu: 3, Fri: 4, Sat: 5, Sun: 6 };
-      // But dt is constructed as UTC morning representing HK date - use weekday from ymd via a known method
       const probe = new Date(ymd + "T12:00:00+08:00");
-      const js = probe.getUTCDay(); // 0 Sun .. 6 Sat in terms of the HK calendar day
-      // getDay in local of that absolute time: use HK weekday
       const hkWd = new Intl.DateTimeFormat("en-US", { timeZone: HK, weekday: "short" }).format(probe);
-      const offset = map[hkWd];
-      return addDays(ymd, -offset);
+      return addDays(ymd, -map[hkWd]);
     }
 
     function monthStart(ymd) {
@@ -352,26 +343,8 @@
       return e.merchant || e.description || e.category || "消費";
     }
 
-    async function api(action, extra) {
-      const body = Object.assign({ action: action, token: state.token }, extra || {});
-      const res = await fetch(API_URL, {
-        method: "POST",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify(body),
-      });
-      const text = await res.text();
-      let data;
-      try { data = JSON.parse(text); }
-      catch (err) {
-        throw new Error("伺服器回應唔係 JSON，可能暫時開唔到。");
-      }
-      if (!data.ok) {
-        const msg = data.error || "讀取失敗";
-        const e = new Error(msg);
-        e.code = data.code;
-        throw e;
-      }
-      return data;
+    function fmtHK(d) {
+      return new Intl.DateTimeFormat("zh-HK", { timeZone: HK, month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }).format(d);
     }
 
     function compute(entries) {
@@ -405,7 +378,6 @@
           .sort((a, b) => b.total - a.total);
       }
 
-      // daily bars for current month
       const daysInMonth = new Date(Date.UTC(
         Number(today.slice(0,4)), Number(today.slice(5,7)), 0
       )).getUTCDate();
@@ -434,82 +406,62 @@
       };
     }
 
+    function withBust(url) {
+      return url + (url.indexOf("?") >= 0 ? "&" : "?") + "t=" + Date.now();
+    }
+
+    function loadJsonp(url) {
+      return new Promise((resolve, reject) => {
+        const cb = "washfeiCb" + Date.now() + Math.floor(Math.random() * 1000);
+        const script = document.createElement("script");
+        const timer = setTimeout(() => {
+          cleanup();
+          reject(new Error("讀取逾時，請再試一次。"));
+        }, 20000);
+        function cleanup() {
+          clearTimeout(timer);
+          try { delete window[cb]; } catch (err) { window[cb] = undefined; }
+          if (script.parentNode) script.parentNode.removeChild(script);
+        }
+        window[cb] = (data) => {
+          cleanup();
+          resolve(data);
+        };
+        script.onerror = () => {
+          cleanup();
+          reject(new Error("讀唔到最新日常消費。"));
+        };
+        script.src = withBust(url) + "&callback=" + encodeURIComponent(cb);
+        document.head.appendChild(script);
+      });
+    }
+
+    async function fetchFeed(url) {
+      try {
+        const res = await fetch(withBust(url), { cache: "no-store", redirect: "follow" });
+        if (!res.ok) throw new Error("讀唔到最新日常消費（" + res.status + "）。");
+        return await res.json();
+      } catch (err) {
+        return await loadJsonp(url);
+      }
+    }
+
     async function loadData() {
       state.view = "loading";
       state.error = "";
       render();
       try {
-        const today = hkYmd();
-        const prev = prevMonthRange(today);
-        const data = await api("list", {
-          account: "日常",
-          type: "支出",
-          from: prev.start,
-          to: today,
-          limit: 200,
-        });
-        state.entries = data.entries || [];
+        const data = await fetchFeed(DATA_URL);
+        if (!data || data.ok === false || !Array.isArray(data.entries)) throw new Error("最新資料格式唔啱。");
+        state.entries = data.entries;
+        state.data = data;
         state.fetchedAt = new Date();
         state.view = "ready";
-        if (state.remember && state.token) localStorage.setItem(TOKEN_KEY, state.token);
       } catch (err) {
-        if (err.code === "unauthorized" || /通行碼/.test(err.message || "")) {
-          localStorage.removeItem(TOKEN_KEY);
-          state.token = "";
-          state.view = "gate";
-          state.error = "通行碼唔啱，請再輸入。";
-        } else {
-          state.view = state.token ? "error" : "gate";
-          state.error = err.message || "讀取失敗";
-        }
+        state.view = "error";
+        state.error = err.message || "讀取失敗";
       }
       render();
-    }
-
-    function unlock() {
-      const input = document.getElementById("tokenInput");
-      const remember = document.getElementById("rememberBox");
-      state.token = (input && input.value || "").trim();
-      state.remember = !!(remember && remember.checked);
-      if (!state.token) {
-        state.error = "請輸入通行碼。";
-        render();
-        return;
-      }
-      if (!state.remember) localStorage.removeItem(TOKEN_KEY);
-      loadData();
-    }
-
-    function logout() {
-      localStorage.removeItem(TOKEN_KEY);
-      state.token = "";
-      state.entries = [];
-      state.view = "gate";
-      state.error = "";
-      render();
-    }
-
-    function renderGate() {
-      app.innerHTML = `
-        <div class="gate">
-          <div class="gate-card">
-            <div class="logo" style="margin:0 auto 14px;width:52px;height:52px;border-radius:16px;font-size:24px;">$</div>
-            <h2>洗費</h2>
-            <p>輸入記賬通行碼，每次打開都會讀最新日常消費。通行碼只會留喺呢部手機。</p>
-            <div class="error">${escapeHtml(state.error || "")}</div>
-            <input id="tokenInput" class="field" type="password" inputmode="text" autocomplete="current-password" placeholder="通行碼" />
-            <label class="remember"><input id="rememberBox" type="checkbox" ${state.remember ? "checked" : ""}/> 喺呢部機記住</label>
-            <button class="primary" id="unlockBtn">開始睇條數</button>
-          </div>
-        </div>`;
-      document.getElementById("unlockBtn").onclick = unlock;
-      document.getElementById("tokenInput").addEventListener("keydown", (e) => {
-        if (e.key === "Enter") unlock();
-      });
-      setTimeout(() => {
-        const el = document.getElementById("tokenInput");
-        if (el) el.focus();
-      }, 50);
     }
 
     function renderLoading() {
@@ -517,8 +469,8 @@
         <div class="state">
           <div class="state-card">
             <div class="spinner"></div>
-            <h2>更新緊</h2>
-            <p>而家由記賬系統攞最新紀錄。</p>
+            <h2>載入緊</h2>
+            <p>而家讀緊最新嘅日常消費。</p>
           </div>
         </div>`;
     }
@@ -530,11 +482,9 @@
             <h2>暫時睇唔到</h2>
             <p>${escapeHtml(state.error || "未知錯誤")}</p>
             <button class="primary" id="retryBtn">再試一次</button>
-            <button class="icon-btn" id="reauthBtn" style="width:100%;margin-top:10px;height:auto;padding:12px;">轉通行碼</button>
           </div>
         </div>`;
       document.getElementById("retryBtn").onclick = () => loadData();
-      document.getElementById("reauthBtn").onclick = logout;
     }
 
     function escapeHtml(s) {
@@ -566,9 +516,13 @@
         }
       }
 
-      const fetched = state.fetchedAt
-        ? new Intl.DateTimeFormat("zh-HK", { timeZone: HK, month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }).format(state.fetchedAt)
-        : "";
+      const meta = state.data || {};
+      const genDate = meta.generated_at ? new Date(meta.generated_at) : null;
+      const genLabel = genDate && !isNaN(genDate) ? fmtHK(genDate) : "未知";
+      const genDay = genDate && !isNaN(genDate) ? hkYmd(genDate) : "";
+      const coverageTo = meta.coverage && meta.coverage.to ? meta.coverage.to : genDay;
+      const staleDays = coverageTo && coverageTo < c.today
+        ? Math.round((parseYmd(c.today) - parseYmd(coverageTo)) / 86400000) : 0;
 
       const periodLabel = { month: "呢個月", week: "呢個星期", lastWeek: "上星期" }[state.catPeriod];
 
@@ -582,11 +536,13 @@
             <div class="logo">$</div>
             <div>
               <h1>洗費</h1>
-              <p>更新於 ${escapeHtml(fetched)}（香港時間）</p>
+              <p>資料更新於 ${escapeHtml(genLabel)}（香港時間）</p>
             </div>
           </div>
           <button class="icon-btn" id="refreshBtn" title="更新" aria-label="更新">↻</button>
         </div>
+
+        ${staleDays > 0 ? `<p class="stale-note">呢份資料係 ${escapeHtml(coverageTo)} 嘅，之後可能有新紀錄未包括。</p>` : ""}
 
         <section class="hero">
           <div class="label">呢個月日常支出</div>
@@ -656,12 +612,10 @@
           </div>
         </section>
 
-        <p class="footer-note">只計日常賬支出 · 每次打開重新同步</p>
-        <p class="footer-note"><button id="logoutBtn" style="background:none;border:0;color:var(--muted);text-decoration:underline;padding:8px;cursor:pointer;">清除呢部機通行碼</button></p>
+        <p class="footer-note">只計日常賬支出 · 打開就會讀最新紀錄</p>
       `;
 
       document.getElementById("refreshBtn").onclick = () => loadData();
-      document.getElementById("logoutBtn").onclick = logout;
       document.getElementById("catSeg").onclick = (ev) => {
         const btn = ev.target.closest("button[data-p]");
         if (!btn) return;
@@ -686,22 +640,13 @@
     }
 
     function render() {
-      if (!API_URL) {
-        app.innerHTML = `<div class="state"><div class="state-card"><h2>未設定</h2><p>缺少 API 網址。</p></div></div>`;
-        return;
-      }
-      if (state.view === "gate" || (!state.token && state.view !== "loading")) return renderGate();
       if (state.view === "loading" || state.view === "boot") return renderLoading();
       if (state.view === "error") return renderError();
       return renderReady();
     }
 
-    // boot
-    if (state.token) loadData();
-    else {
-      state.view = "gate";
-      render();
-    }
+    // boot: no passcode, load the published data straight away
+    loadData();
   })();
   </script>
 </body>

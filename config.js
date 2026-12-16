@@ -1,6 +1,5 @@
-/* Public ledger API endpoint only. Token stays in localStorage after the user types it. */
-window.LEDGER_CONFIG = {
-  apiUrl: "https://script.google.com/macros/s/AKfycbyalQXRr6C1dwIywKQYFhqi5NE5nV2XPhybRSIsjcbiGVp38FpQ41-frifFcziY3_MSyA/exec",
-  tokenStorageKey: "washfei_ledger_token_v1",
+/* Public settings only. Read-only daily expense feed. No passcode here. */
+window.SAIFAI_CONFIG = {
+  dataUrl: "https://script.google.com/macros/s/AKfycbxLMbnr0mJPue7hPPf9Rc0X2tGECKF0dro0f9HSbZnPNUHMY0pzUMaK_-erY6uofvOk/exec",
   appName: "洗費"
 };
