@@ -1,11 +1,11 @@
 {
   "name": "洗費",
   "short_name": "洗費",
-  "description": "睇最新日常消費報告",
+  "description": "睇日常收支、結餘同歷史紀錄",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#0f172a",
-  "theme_color": "#0f766e",
+  "background_color": "#07111f",
+  "theme_color": "#07111f",
   "lang": "zh-Hant-HK",
   "orientation": "portrait-primary",
   "icons": [
